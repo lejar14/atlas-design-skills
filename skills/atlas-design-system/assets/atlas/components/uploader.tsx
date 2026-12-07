@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useRef, useState, type DragEvent, type ChangeEvent } from "react"
+import { useId, useRef, useState, type DragEvent, type ChangeEvent } from "react"
 import { Upload, X, CheckCircle2, AlertCircle } from "../lib/icons"
 import { cn } from "../lib/utils"
 import { Progress } from "./progress"
@@ -15,8 +15,6 @@ export interface UploaderProps {
     forceActive?: boolean
     /** Real upload. Report progress 0-100 via onProgress; reject to show an error. */
     onUpload?: (file: File, onProgress: (percent: number) => void) => Promise<void>
-    /** Docs-only: fake progress when there is no onUpload. Never ship this. */
-    demo?: boolean
     className?: string
 }
 
@@ -42,7 +40,6 @@ export function Uploader({
     disabled = false,
     forceActive = false,
     onUpload,
-    demo = false,
     className,
 }: UploaderProps) {
     const [items, setItems] = useState<UploadItem[]>([])
@@ -51,40 +48,6 @@ export function Uploader({
     // Counts nested dragenter/dragleave pairs (children fire their own),
     // so the active state doesn't flicker off while still over the zone.
     const dragDepth = useRef(0)
-    // One interval per in-flight simulated upload, so each can be stopped
-    // individually (on completion or removal) without touching the others.
-    const timersRef = useRef<Map<string, ReturnType<typeof setInterval>>>(new Map())
-
-    // Belt-and-suspenders: stop every still-running upload on unmount too —
-    // e.g. someone navigates away mid-upload. Without this the interval
-    // keeps ticking in the background indefinitely, doing real work for a
-    // component nobody can see anymore.
-    useEffect(() => {
-        const timers = timersRef.current
-        return () => {
-            timers.forEach((timer) => clearInterval(timer))
-            timers.clear()
-        }
-    }, [])
-
-    const simulateUpload = (id: string) => {
-        const timer = setInterval(() => {
-            setItems((prev) =>
-                prev.map((it) => {
-                    if (it.id !== id || it.status !== "uploading") return it
-                    const next = it.progress + 8 + Math.random() * 14
-                    if (next >= 100) {
-                        clearInterval(timer)
-                        timersRef.current.delete(id)
-                        return { ...it, progress: 100, status: "done" }
-                    }
-                    return { ...it, progress: next }
-                })
-            )
-        }, 180)
-        timersRef.current.set(id, timer)
-    }
-
     const runUpload = async (id: string, file: File, upload: NonNullable<UploaderProps["onUpload"]>) => {
         const patch = (p: Partial<UploadItem>) =>
             setItems((prev) => prev.map((it) => (it.id === id ? { ...it, ...p } : it)))
@@ -104,24 +67,17 @@ export function Uploader({
                 id: `${file.name}-${file.size}-${Date.now()}-${Math.random().toString(36).slice(2)}`,
                 file,
                 progress: 0,
-                status: tooBig ? "error" : onUpload || demo ? "uploading" : "done",
+                status: tooBig ? "error" : onUpload ? "uploading" : "done",
                 error: tooBig ? `File exceeds ${formatBytes(maxSizeBytes)} limit` : undefined,
             }
         })
         setItems((prev) => [...prev, ...newItems])
         newItems
             .filter((it) => it.status === "uploading")
-            .forEach((it) => (onUpload ? runUpload(it.id, it.file, onUpload) : simulateUpload(it.id)))
+            .forEach((it) => onUpload && runUpload(it.id, it.file, onUpload))
     }
 
-    const removeItem = (id: string) => {
-        const timer = timersRef.current.get(id)
-        if (timer) {
-            clearInterval(timer)
-            timersRef.current.delete(id)
-        }
-        setItems((prev) => prev.filter((it) => it.id !== id))
-    }
+    const removeItem = (id: string) => setItems((prev) => prev.filter((it) => it.id !== id))
 
     const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files.length > 0) addFiles(e.target.files)
@@ -220,7 +176,7 @@ export function Uploader({
                                 )}
                                 {item.status === "done" && (
                                     <p className="mt-1 flex items-center gap-1 text-xs text-[var(--success600)]">
-                                        <CheckCircle2 size={12} aria-hidden /> {onUpload || demo ? "Uploaded" : "Selected"}
+                                        <CheckCircle2 size={12} aria-hidden /> {onUpload ? "Uploaded" : "Selected"}
                                     </p>
                                 )}
                                 {item.status === "error" && (
