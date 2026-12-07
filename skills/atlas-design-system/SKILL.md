@@ -22,7 +22,7 @@ Needs React, TypeScript, Tailwind v4, Next.js (App Router) or Vite.
 1. Read `src/atlas/index.ts`, then the component file you use: the authority on props and values. Do not guess props.
 2. Import from `src/atlas` (`@/atlas` if the project has that alias). No raw `<button>`, `<input>`, `<textarea>`, `<select>`. Icon props take icon components (`leadingIcon={Plus}`); lucide-react works if the project installs it. `<Toaster>` for `useToast()`, `TooltipProvider` for tooltips. Next.js event handlers need `"use client"`.
    - Link as button: `<Link className={buttonClasses({ variant: "secondary" })}>`.
-   - Toggles, tabs, filters, removable tags: `Chip`. Labels: `label`/`helperText`/`error` props. Hints: `Tooltip`, not `title=`. Loading: `Spinner`/`Progress`. Dates: `DatePicker`.
+   - Toggles, tabs, filters, removable tags: `Chip`. Labels: `label`/`helperText`/`error` props. Hints: `Tooltip`, not `title=`. Loading: `Spinner`/`Progress`. Dates: `DatePicker`. Files: `Uploader` with a real `onUpload`, never `demo`.
 3. Everything else: tokens as CSS variables from `styles/*.css`: semantic first (`var(--text-primary)`, `var(--surface-danger-weak)`), then primitives (`var(--primary500)`), `[font:var(--bodySm)]`, `--spacing*`, `--level1..4`. Never hex, `rgb()` or Tailwind palette colors. Values: `references/foundations.md`.
 
 ## Gaps

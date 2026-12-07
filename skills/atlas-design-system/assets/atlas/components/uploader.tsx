@@ -13,6 +13,10 @@ export interface UploaderProps {
     disabled?: boolean
     /** Docs-only: force the drag-active look without a real drag. */
     forceActive?: boolean
+    /** Real upload. Report progress 0-100 via onProgress; reject to show an error. */
+    onUpload?: (file: File, onProgress: (percent: number) => void) => Promise<void>
+    /** Docs-only: fake progress when there is no onUpload. Never ship this. */
+    demo?: boolean
     className?: string
 }
 
@@ -37,6 +41,8 @@ export function Uploader({
     multiple = true,
     disabled = false,
     forceActive = false,
+    onUpload,
+    demo = false,
     className,
 }: UploaderProps) {
     const [items, setItems] = useState<UploadItem[]>([])
@@ -79,6 +85,17 @@ export function Uploader({
         timersRef.current.set(id, timer)
     }
 
+    const runUpload = async (id: string, file: File, upload: NonNullable<UploaderProps["onUpload"]>) => {
+        const patch = (p: Partial<UploadItem>) =>
+            setItems((prev) => prev.map((it) => (it.id === id ? { ...it, ...p } : it)))
+        try {
+            await upload(file, (percent) => patch({ progress: Math.min(100, Math.max(0, percent)) }))
+            patch({ progress: 100, status: "done" })
+        } catch {
+            patch({ status: "error", error: "Upload failed" })
+        }
+    }
+
     const addFiles = (fileList: FileList | File[]) => {
         const incoming = Array.from(fileList)
         const newItems: UploadItem[] = incoming.map((file) => {
@@ -87,12 +104,14 @@ export function Uploader({
                 id: `${file.name}-${file.size}-${Date.now()}-${Math.random().toString(36).slice(2)}`,
                 file,
                 progress: 0,
-                status: tooBig ? "error" : "uploading",
+                status: tooBig ? "error" : onUpload || demo ? "uploading" : "done",
                 error: tooBig ? `File exceeds ${formatBytes(maxSizeBytes)} limit` : undefined,
             }
         })
         setItems((prev) => [...prev, ...newItems])
-        newItems.filter((it) => it.status === "uploading").forEach((it) => simulateUpload(it.id))
+        newItems
+            .filter((it) => it.status === "uploading")
+            .forEach((it) => (onUpload ? runUpload(it.id, it.file, onUpload) : simulateUpload(it.id)))
     }
 
     const removeItem = (id: string) => {
@@ -201,7 +220,7 @@ export function Uploader({
                                 )}
                                 {item.status === "done" && (
                                     <p className="mt-1 flex items-center gap-1 text-xs text-[var(--success600)]">
-                                        <CheckCircle2 size={12} aria-hidden /> Uploaded
+                                        <CheckCircle2 size={12} aria-hidden /> {onUpload || demo ? "Uploaded" : "Selected"}
                                     </p>
                                 )}
                                 {item.status === "error" && (
