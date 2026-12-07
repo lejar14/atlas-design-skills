@@ -7,7 +7,7 @@ Teaches AI coding agents (Claude Code, Cursor, Codex, ...) to build UI with [Atl
 In Claude Code, run:
 
 ```
-/plugin marketplace add lejar14/atlas-design
+/plugin marketplace add lejar14/atlas-skill
 /plugin install atlas-design-system@atlas
 ```
 
@@ -18,7 +18,7 @@ Update: `/plugin marketplace update atlas`. Remove: `/plugin uninstall atlas-des
 ### Other agents (Cursor, Codex, ...)
 
 ```bash
-npx skills add lejar14/atlas-design
+npx skills add lejar14/atlas-skill
 ```
 
 ## Use

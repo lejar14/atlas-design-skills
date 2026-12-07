@@ -3,7 +3,7 @@
   "version": "0.4.0",
   "description": "Build UI with Atlas, the ASYST design system, with the components and tokens bundled in this plugin.",
   "author": { "name": "lejar14" },
-  "repository": "https://github.com/lejar14/atlas-design",
+  "repository": "https://github.com/lejar14/atlas-skill",
   "license": "UNLICENSED",
   "keywords": ["design-system", "atlas", "asyst", "react", "tailwind"]
 }
